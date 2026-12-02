@@ -20,7 +20,7 @@ fn add_without_session_works() -> Result<()> {
         .arg("cpp")
         .arg("-p")
         .arg(&file_dir)
-        .arg("-i")
+        .arg("--atcoder-language-id")
         .arg("6017")
         .assert()
         .success();
@@ -57,7 +57,7 @@ fn add_lang_works() -> Result<()> {
         .arg("cpp")
         .arg("-p")
         .arg(&file_dir)
-        .arg("-i")
+        .arg("--atcoder-language-id")
         .arg("6017")
         .assert()
         .success();

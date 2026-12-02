@@ -1,14 +1,20 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct ContestInfo {
-    pub submit_url: String,
-    pub language_id: String,
-    pub problem_infos: Vec<ProblemInfo>,
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "judge_name")]
+pub enum SubmissionInfo {
+    AtCoder {
+        contest_id: String,
+        problem_id: String,
+        language_id: Option<String>,
+    },
+    Yukicoder {
+        problem_no: u32,
+        language_id: Option<String>,
+    },
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct ProblemInfo {
-    pub short_name: String,
-    pub full_name: String,
+pub struct TestCase {
+    pub input: String,
+    pub output: String,
 }

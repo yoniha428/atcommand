@@ -1,4 +1,5 @@
-use crate::contest::{ContestInfo, ProblemInfo};
+use crate::add;
+use crate::contest::{SubmissionInfo, TestCase};
 use crate::{config, util};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use reqwest::blocking::Client;
@@ -37,11 +38,10 @@ impl AtCoder {
         })
     }
 
-    pub fn add_contest(&self, contest_name: &str, lang: Option<String>) -> Result<()> {
+    pub fn add_contest(&self, contest_name: &str, lang: Option<&str>) -> Result<()> {
         let contest_name = &Self::parse_contest_id(contest_name)?;
-        let (path, language_id) = config::lang_path_id(lang)?;
         // 問題の名前とURLを取得する
-        let problems = self.fetch_problem_urls(contest_name)?;
+        let problems = self.fetch_problem_id(contest_name)?;
 
         // コンテストのディレクトリのパスを作成する
         let contest_path = format!("./{}", contest_name);
@@ -57,92 +57,63 @@ impl AtCoder {
         // ディレクトリ作成
         util::ensure_dir(contest_path)?;
 
-        // テンプレートのコードを取得する
-        let template_code = fs::read(&path).with_context(|| {
-            format!(
-                "Failed to read template code from {}",
-                path.to_string_lossy()
-            )
-        })?;
-        let template_code = String::from_utf8_lossy(&template_code);
-
-        for (problem_name, problem_url) in problems.iter() {
-            // 入出力をフェッチする
-            let (inputs, outputs) = self.fetch_problem_samples(problem_url)?;
-
-            // 問題ごとのパスを取得し、入出力のディレクトリを作成する
-            let problem_path = contest_path.join(problem_name);
-            let in_path = problem_path.join("in");
-            util::ensure_dir(&in_path)?;
-            let out_path = problem_path.join("out");
-            util::ensure_dir(&out_path)?;
-
-            // テンプレートを書き込む
-            let code_path = problem_path.join(
-                path.file_name()
-                    .context("Template file's path is a directory.")?,
-            );
-            util::echo(&template_code, &code_path)?;
-
-            // 入出力例を書き込む
-            for (index, input) in inputs.iter().enumerate() {
-                let file_name = (index + 1).to_string() + ".txt";
-                let file_path = &in_path.join(file_name);
-                util::echo(input, file_path)?;
-            }
-
-            for (index, input) in outputs.iter().enumerate() {
-                let file_name = (index + 1).to_string() + ".txt";
-                let file_path = &out_path.join(file_name);
-                util::echo(input, file_path)?;
-            }
+        for (dir_name, problem_id) in problems.iter() {
+            self.add_problem(contest_name, problem_id, dir_name, lang)?;
         }
-
-        // contest.tomlを作成する
-        let info = ContestInfo {
-            submit_url: self
-                .base_url
-                .join(&format!("contests/{contest_name}/submit"))?
-                .to_string(),
-            language_id: language_id.to_owned(),
-            problem_infos: problems
-                .iter()
-                .map(|(task_name, url)| ProblemInfo {
-                    short_name: task_name.clone(),
-                    full_name: url.as_str().rsplit('/').next().unwrap_or("").into(),
-                })
-                .collect(),
-        };
-        let info_path = contest_path.join("contest.toml");
-        let toml = toml::to_string_pretty(&info).context("Failed to parse config to toml.")?;
-        fs::write(&info_path, toml).with_context(|| {
-            format!(
-                "Failed to write config.toml to {}",
-                info_path.to_string_lossy()
-            )
-        })?;
         Ok(())
+    }
+
+    pub fn add_problem(
+        &self,
+        contest_id: &str,
+        problem_id: &str,
+        dir_name: &str,
+        lang: Option<&str>,
+    ) -> Result<()> {
+        let problem_path = PathBuf::from(&format!("./{contest_id}/{dir_name}"));
+        let url = self
+            .base_url
+            .join(&format!("contests/{contest_id}/tasks/{problem_id}"))?;
+        let samples = self.fetch_problem_samples(&url)?;
+        let template = config::template_from_name(lang)?;
+        let submission_info = SubmissionInfo::AtCoder {
+            contest_id: contest_id.to_owned(),
+            problem_id: problem_id.to_owned(),
+            language_id: template.atcoder_language_id.clone(),
+        };
+        add::add_problem(problem_path, samples, template, submission_info)
     }
 
     pub fn submit(&self, path: PathBuf) -> Result<()> {
         // コードを取得する
         let code = fs::read_to_string(&path)?;
 
-        // contest.tomlを取得する
+        // problem.tomlを取得する
         let info_path = path
             .parent()
-            .and_then(|path| path.parent())
             .ok_or(anyhow!("Contest folder not found"))?
-            .join("contest.toml");
+            .join("problem.toml");
         let info =
             fs::read_to_string(info_path).context("contest.toml not found. Check -p option.")?;
-        let info: ContestInfo =
+        let info: SubmissionInfo =
             toml::from_str(&info).context("Failed to convert contest information from toml.")?;
+        let SubmissionInfo::AtCoder {
+            contest_id,
+            problem_id,
+            language_id,
+        } = info
+        else {
+            bail!("This problem is not configured for AtCoder.");
+        };
+        let language_id = language_id.ok_or(anyhow!("Language ID for AtCoder is not set."))?;
 
         // WebClientを作り、csrf_tokenを取得する
         let client = &self.client;
+        let submit_url = self
+            .base_url
+            .join(&format!("contests/{contest_id}/submit"))?;
         let res = client
-            .get(&info.submit_url)
+            .get(self.base_url.join(submit_url.as_str())?)
             .send()
             .context("Failed to open submission page.")?;
 
@@ -159,30 +130,15 @@ impl AtCoder {
             .and_then(|el| el.value().attr("value"))
             .context("csrf_token not found.")?;
 
-        // 問題名(フル)を取得する
-        let short_name = path
-            .parent()
-            .context("Cannot open the parent directory. Check -p option.")?
-            .file_name()
-            .ok_or(anyhow!("Directory name not found. Check -p option"))?
-            .to_string_lossy()
-            .into_owned();
-        let full_name = &info
-            .problem_infos
-            .iter()
-            .find(|problem_info| problem_info.short_name == short_name)
-            .context("contest.toml does not have the infomation of the problem.")?
-            .full_name;
-
         // パラメータをまとめて送信
         let params = [
-            ("data.TaskScreenName", full_name),
-            ("data.LanguageId", &info.language_id),
+            ("data.TaskScreenName", &problem_id),
+            ("data.LanguageId", &language_id),
             ("sourceCode", &code),
             ("csrf_token", &token.into()),
         ];
         let res = client
-            .post(&info.submit_url)
+            .post(submit_url.as_str())
             .form(&params)
             .send()
             .context("Failed to post your code.")?;
@@ -269,7 +225,8 @@ impl AtCoder {
         }
     }
 
-    fn fetch_problem_urls(&self, contest_name: &str) -> Result<Vec<(String, Url)>> {
+    // Returns (dir_name, problem_id)
+    fn fetch_problem_id(&self, contest_name: &str) -> Result<Vec<(String, String)>> {
         let url = self
             .base_url
             .join(&format!("contests/{contest_name}/tasks"))?;
@@ -302,14 +259,20 @@ impl AtCoder {
                 let a = tds[1].select(&a_selector).next()?;
                 let href = a.value().attr("href")?;
 
-                let full_url = self.base_url.join(href).ok()?;
+                let href_path = href.split(['?', '#']).next()?;
+                let prefix = format!("/contests/{contest_name}/tasks/");
+                let problem_id = href_path.strip_prefix(&prefix)?.split('/').next()?;
 
-                Some((label, full_url))
+                if problem_id.is_empty() {
+                    return None;
+                }
+
+                Some((label, problem_id.to_owned()))
             })
             .collect();
         Ok(urls)
     }
-    fn fetch_problem_samples(&self, url: &Url) -> Result<(Vec<String>, Vec<String>)> {
+    fn fetch_problem_samples(&self, url: &Url) -> Result<Vec<TestCase>> {
         let document = self.fetch_document(url)?;
 
         // 入出力例をフィルター
@@ -340,11 +303,15 @@ impl AtCoder {
                 Some(pre)
             })
             .collect();
-        if inputs.len() == outputs.len() {
-            Ok((inputs, outputs))
-        } else {
-            Err(anyhow!("Length of inputs and outputs are not same."))
+        if inputs.len() != outputs.len() {
+            bail!("Length of sample(input and output) must same.");
         }
+        let samples = inputs
+            .into_iter()
+            .zip(outputs)
+            .map(|(input, output)| TestCase { input, output })
+            .collect();
+        Ok(samples)
     }
     fn fetch_document(&self, url: &Url) -> Result<scraper::Html> {
         let client = &self.client;

@@ -15,9 +15,11 @@ pub struct Config {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Template {
     lang: String,
-    path: PathBuf,
-    id: String,
+    pub path: PathBuf,
     default: bool,
+    pub atcoder_language_id: Option<String>,
+    pub yukicoder_language_id: Option<String>,
+    pub aoj_language_id: Option<String>,
 }
 
 pub fn config() -> Result<Config> {
@@ -32,7 +34,7 @@ pub fn config() -> Result<Config> {
     Ok(toml::from_str(&config)?)
 }
 
-pub fn lang_path_id(lang: Option<String>) -> Result<(PathBuf, String)> {
+pub fn template_from_name(lang: Option<&str>) -> Result<Template> {
     let config = config()?;
     let template = match lang {
         Some(lang) => config
@@ -51,28 +53,34 @@ pub fn lang_path_id(lang: Option<String>) -> Result<(PathBuf, String)> {
                 r#"Default language does not exist. Use "atc config default-lang -l <LANGUAGE>""#
             ))?,
     };
-    Ok((template.path, template.id))
+    Ok(template)
 }
 
 pub fn print_lang_list(config: &Config) {
     for Template {
         lang,
         path,
-        id,
         default,
+        ..
     } in &config.templates
     {
         println!(
-            "lang: {}, path: {}, id: {}, default: {}",
+            "lang: {}, path: {}, default: {}",
             lang,
             path.to_string_lossy(),
-            id,
             default
         );
     }
 }
 
-pub fn add_lang(lang: &str, path: &Path, id: &str, config: &Config) -> Result<Config> {
+pub fn add_lang(
+    lang: &str,
+    path: &Path,
+    config: &Config,
+    atcoder_language_id: Option<String>,
+    yukicoder_language_id: Option<String>,
+    aoj_language_id: Option<String>,
+) -> Result<Config> {
     ensure!(
         config
             .templates
@@ -89,8 +97,10 @@ pub fn add_lang(lang: &str, path: &Path, id: &str, config: &Config) -> Result<Co
     config.templates.push(Template {
         lang: lang.to_owned(),
         path,
-        id: id.to_owned(),
         default: false,
+        atcoder_language_id,
+        yukicoder_language_id,
+        aoj_language_id,
     });
     Ok(config)
 }

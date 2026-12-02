@@ -59,32 +59,32 @@ pub fn test(exec_command: &str, dir: &PathBuf, exact: bool, eps: Option<f64>) ->
     let eps = eps.or((!exact).then_some(1e-6));
 
     ensure!(fs::exists(dir)?, "Problem directory not found");
-    let in_dir = dir.join("in");
-    let out_dir = dir.join("out");
-    ensure!(fs::exists(&in_dir)?, "Input directory not found");
-    ensure!(fs::exists(&out_dir)?, "Output directory not found");
+    let test_dir = dir.join("test");
+    ensure!(fs::exists(&test_dir)?, "Sample case directory not found");
 
     let mut sample_ios: Vec<(String, String)> = vec![];
 
-    for i in 1..10 {
-        let file_name = format!("{}.txt", i);
-        let in_dir_i = in_dir.join(&file_name);
-        let out_dir_i = out_dir.join(&file_name);
-        if !fs::exists(&in_dir_i)? {
+    for i in 1usize.. {
+        let in_name = format!("{:02}-in.txt", i);
+        let out_name = format!("{:02}-out.txt", i);
+
+        let in_dir = test_dir.join(&in_name);
+        let out_dir = test_dir.join(&out_name);
+        if !fs::exists(&in_dir)? {
             ensure!(i != 1, "No samples found.");
             break;
         }
 
         // i番目の入力ファイルがあるので、出力ファイルもある必要がある
         ensure!(
-            fs::exists(&out_dir_i)?,
+            fs::exists(&out_dir)?,
             r#"Input file "{}" exists, but output file "{}" does not exists."#,
-            in_dir_i.to_string_lossy(),
-            out_dir_i.to_string_lossy(),
+            in_dir.to_string_lossy(),
+            out_dir.to_string_lossy(),
         );
         sample_ios.push((
-            String::from_utf8_lossy(&fs::read(&in_dir_i)?).into_owned(),
-            String::from_utf8_lossy(&fs::read(&out_dir_i)?).into_owned(),
+            String::from_utf8_lossy(&fs::read(&in_dir)?).into_owned(),
+            String::from_utf8_lossy(&fs::read(&out_dir)?).into_owned(),
         ));
     }
     let sample_ios = sample_ios;

@@ -15,7 +15,7 @@ Releaseタブを開き、お好きな方法でインストールしてくださ�
 ### コマンド例
 ```shell
 # C++の場合
-atc add-lang --lang cpp --path ./template/main.cpp --id  # 言語ごとのテンプレートを追加
+atc add-lang --lang cpp --path ./template/main.cpp --atcoder-language-id 6017  # 言語ごとのテンプレートを追加
 atc add abc001 # ./abc001にa/main.cpp, a/in/1.txt, a/out/1.txt, contest.tomlなどを作成
 code ./abc001/a/main.cpp # コードを書く
 g++ ./abc001/a/main.cpp -o ./abc001/a/a.out # コンパイル(言語により不要)
@@ -24,8 +24,8 @@ atc submit ./abc001/a/main.cpp # 提出(コンテスト中のみ)
 
 # Pythonの場合
 atc config add-lang --lang python --path ./template/main.py # 言語ごとのテンプレートを追加
-atc config default-lang python # デフォルトの言語を追加(add時に指定もできます)
-atc add abc002 # ./abc002にa/main.py, a/in/1.txt, a/out/1.txt, contest.tomlなどを作成
+atc config default-lang python # デフォルトの言語を設定(add時に指定もできます)
+atc add abc002 # ./abc002にa/main.py, a/test/01-in.txt, a/test/01-out.txt, a/problem.tomlなどを作成
 code ./abc002/a/main.py # コードを書く
 atc test -e "python3 ./abc002/a/main.py" -d ./abc002/a # コマンドとディレクトリを指定してテスト
 atc submit ./abc001/a/main.py # 提出(コンテスト中のみ)
@@ -43,7 +43,7 @@ atc --help # ヘルプ(各サブコマンドに対しても実行できます)
 `REVEL_SESSION`の値の取得方法はブラウザによって異なりますが、例えばChromeなら、デベロッパーツール → アプリケーション → Cookie → https://atcoder.jp/ → REVEL_SESSION に値があります。
 
 ### 言語IDについて
-`atc config add-lang`の`--id`引数である言語IDは以下のように取得できます。
+`atc config add-lang`の`--atcoder-language-id`引数である言語IDは以下のように取得できます。
 
 1. アドレスバーに`view-source:https://atcoder.jp/contests/abc001/tasks/abc001_1`と入力しアクセスする
 2. 使いたい言語の名前で検索する(C++など)

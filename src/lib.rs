@@ -71,9 +71,17 @@ enum ConfigCommand {
         #[arg(short, long)]
         path: PathBuf,
 
-        /// Language ID assigned by AtCoder
-        #[arg(short, long)]
-        id: String,
+        /// Language id assigned by AtCoder
+        #[arg(long)]
+        atcoder_language_id: Option<String>,
+
+        /// Language id assigned by yukicoder
+        #[arg(long)]
+        yukicoder_language_id: Option<String>,
+
+        /// Language id assigned by AOJ
+        #[arg(long)]
+        aoj_language_id: Option<String>,
     },
     /// Delete language.
     DeleteLang {
@@ -100,7 +108,7 @@ pub fn main() -> Result<()> {
     match command {
         Commands::Add { target, lang } => {
             // let (path, id) = config::lang_path_id(lang, config)?;
-            add::add_contest(&target, lang)?;
+            add::add(&target, lang.as_deref())?;
         }
         Commands::Test {
             exec_command,
@@ -117,8 +125,21 @@ pub fn main() -> Result<()> {
             ConfigCommand::LangList => {
                 config::print_lang_list(&config);
             }
-            ConfigCommand::AddLang { lang, path, id } => {
-                let config = config::add_lang(&lang, &path, &id, &config)?;
+            ConfigCommand::AddLang {
+                lang,
+                path,
+                atcoder_language_id,
+                yukicoder_language_id,
+                aoj_language_id,
+            } => {
+                let config = config::add_lang(
+                    &lang,
+                    &path,
+                    &config,
+                    atcoder_language_id,
+                    yukicoder_language_id,
+                    aoj_language_id,
+                )?;
                 config::write_config(&config)?;
             }
             ConfigCommand::DeleteLang { lang } => {
