@@ -1,10 +1,10 @@
-mod add;
+mod commands;
 mod config;
 pub mod contest;
-mod submit;
-mod test;
+pub mod judge;
 pub mod util;
 
+use crate::commands::{add, submit, test};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -20,8 +20,8 @@ struct Args {
 enum Commands {
     /// Add contest directory and download sample case.
     Add {
-        /// Contest name (e.g. abc001).
-        contest_name: String,
+        /// Name of the contest or problem (e.g. abc001, https://atcoder.jp/contests/abc001, https://yukicoder.me/problems/no/1).
+        target: String,
 
         /// Language name (e.g. "cpp", "rust", "python") (must be added before) (settled to default if not used).
         #[arg(short, long)]
@@ -91,17 +91,16 @@ enum ConfigCommand {
     CookieDir,
 }
 
-const ATCODER_BASE_URL: &str = "https://atcoder.jp";
+// const ATCODER_BASE_URL: &str = "https://atcoder.jp";
 
 pub fn main() -> Result<()> {
     let config = config::config()?;
-    let session = config::session()?.revel_session;
 
     let command = Args::parse().command;
     match command {
-        Commands::Add { contest_name, lang } => {
-            let (path, id) = config::lang_path_id(lang, config)?;
-            add::add_contest(ATCODER_BASE_URL, &contest_name, &path, &session, &id)?;
+        Commands::Add { target, lang } => {
+            // let (path, id) = config::lang_path_id(lang, config)?;
+            add::add_contest(&target, lang)?;
         }
         Commands::Test {
             exec_command,
@@ -112,7 +111,7 @@ pub fn main() -> Result<()> {
             test::test(&exec_command, &dir, exact, eps)?;
         }
         Commands::Submit { path } => {
-            submit::submit(path, &session)?;
+            submit::submit(path)?;
         }
         Commands::Config { subcommand } => match subcommand {
             ConfigCommand::LangList => {

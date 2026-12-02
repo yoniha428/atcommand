@@ -20,11 +20,6 @@ pub struct Template {
     default: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Session {
-    pub revel_session: String,
-}
-
 pub fn config() -> Result<Config> {
     let config_path = config_dir()?;
     util::ensure_dir(&config_path)?;
@@ -37,22 +32,8 @@ pub fn config() -> Result<Config> {
     Ok(toml::from_str(&config)?)
 }
 
-pub fn session() -> Result<Session> {
-    let session_path = data_dir()?;
-    util::ensure_dir(&session_path)?;
-    let session_path = session_path.join("session.toml");
-    util::write_if_empty(
-        &session_path,
-        &toml::to_string(&Session {
-            revel_session: "".to_owned(),
-        })
-        .unwrap(),
-    )?;
-    let session = fs::read_to_string(&session_path)?;
-    Ok(toml::from_str(&session)?)
-}
-
-pub fn lang_path_id(lang: Option<String>, config: Config) -> Result<(PathBuf, String)> {
+pub fn lang_path_id(lang: Option<String>) -> Result<(PathBuf, String)> {
+    let config = config()?;
     let template = match lang {
         Some(lang) => config
             .templates
@@ -129,13 +110,13 @@ pub fn set_default_lang(lang: &str, config: &Config) -> Config {
 }
 
 pub fn print_config_dir() -> Result<()> {
-    let path = config_dir()?.join("config.toml");
+    let path = config_dir()?;
     println!("{}", path.to_string_lossy().into_owned());
     Ok(())
 }
 
 pub fn print_session_dir() -> Result<()> {
-    let path = data_dir()?.join("session.toml");
+    let path = data_dir()?;
     println!("{}", path.to_string_lossy().into_owned());
     Ok(())
 }
@@ -157,7 +138,7 @@ fn config_dir() -> Result<PathBuf> {
     }
 }
 
-fn data_dir() -> Result<PathBuf> {
+pub fn data_dir() -> Result<PathBuf> {
     if let Ok(dir) = std::env::var("ATCOMMAND_DATA_DIR") {
         Ok(PathBuf::from(dir))
     } else {
