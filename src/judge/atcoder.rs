@@ -11,9 +11,9 @@ use std::str::FromStr;
 use std::{fs, path::Path, thread, time::Duration};
 use url::Url;
 
+// AtCoderのセッション情報の型
 #[derive(Serialize, Deserialize)]
 struct AtCoderSession {
-    // AtCoderのセッション情報の型
     revel_session: String,
 }
 
@@ -40,7 +40,7 @@ impl AtCoder {
 
     pub fn add_contest(&self, contest_name: &str, lang: Option<&str>) -> Result<()> {
         let contest_name = &Self::parse_contest_id(contest_name)?;
-        // 問題の名前とURLを取得する
+        // 問題のディレクトリ名とIDを取得する
         let problems = self.fetch_problem_id(contest_name)?;
 
         // コンテストのディレクトリのパスを作成する
@@ -94,7 +94,7 @@ impl AtCoder {
             .ok_or(anyhow!("Contest folder not found"))?
             .join("problem.toml");
         let info =
-            fs::read_to_string(info_path).context("contest.toml not found. Check -p option.")?;
+            fs::read_to_string(info_path).context("problem.toml not found. Check -p option.")?;
         let info: SubmissionInfo =
             toml::from_str(&info).context("Failed to convert contest information from toml.")?;
         let SubmissionInfo::AtCoder {

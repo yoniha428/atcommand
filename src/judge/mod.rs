@@ -1,6 +1,7 @@
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
 pub mod atcoder;
+pub mod yukicoder;
 
 #[derive(Serialize, Deserialize)]
 pub enum Judge {

@@ -1,6 +1,6 @@
 use crate::config::Template;
 use crate::contest::{SubmissionInfo, TestCase};
-use crate::judge::{Judge, atcoder::AtCoder, detect_judge};
+use crate::judge::{Judge, atcoder::AtCoder, yukicoder::Yukicoder, detect_judge};
 use crate::util;
 use anyhow::{Context, Result};
 use std::fs;
@@ -18,7 +18,8 @@ pub fn add(target: &str, lang: Option<&str>) -> Result<()> {
             todo!()
         }
         Judge::Yukicoder => {
-            todo!()
+            let yukicoder = Yukicoder::new()?;
+            yukicoder.add(target, lang)
         }
     }
 }
