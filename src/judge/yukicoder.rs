@@ -7,7 +7,7 @@ use reqwest::header::{HeaderMap, HeaderValue};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use url::Url;
 
@@ -123,9 +123,9 @@ impl Yukicoder {
         add::add_problem(problem_path, samples, template, submission_info)
     }
 
-    pub fn submit(&self, path: PathBuf) -> Result<()> {
+    pub fn submit(&self, path: &Path) -> Result<()> {
         // コードを取得する
-        let code = fs::read_to_string(&path)?;
+        let _code = fs::read_to_string(path)?;
 
         // problem.tomlを取得する
         let info_path = path
@@ -135,17 +135,16 @@ impl Yukicoder {
         let info =
             fs::read_to_string(info_path).context("problem.toml not found. Check -p option.")?;
 
-        
         let info: SubmissionInfo =
             toml::from_str(&info).context("Failed to convert contest information from toml.")?;
         let SubmissionInfo::Yukicoder {
-            problem_no,
+            problem_no: _problem_no,
             language_id,
         } = info
         else {
             bail!("This problem is not configured for Yukicoder.");
         };
-        let language_id = language_id.ok_or(anyhow!("Language ID for Yukicoder is not set."))?;
+        let _language_id = language_id.ok_or(anyhow!("Language ID for Yukicoder is not set."))?;
 
         todo!()
         // // WebClientを作り、csrf_tokenを取得する

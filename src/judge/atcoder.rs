@@ -84,9 +84,9 @@ impl AtCoder {
         add::add_problem(problem_path, samples, template, submission_info)
     }
 
-    pub fn submit(&self, path: PathBuf) -> Result<()> {
+    pub fn submit(&self, path: &Path) -> Result<()> {
         // コードを取得する
-        let code = fs::read_to_string(&path)?;
+        let code = fs::read_to_string(path)?;
 
         // problem.tomlを取得する
         let info_path = path

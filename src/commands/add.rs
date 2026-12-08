@@ -1,6 +1,6 @@
 use crate::config::Template;
 use crate::contest::{SubmissionInfo, TestCase};
-use crate::judge::{Judge, atcoder::AtCoder, yukicoder::Yukicoder, detect_judge};
+use crate::judge::{Judge, atcoder::AtCoder, detect_judge, yukicoder::Yukicoder};
 use crate::util;
 use anyhow::{Context, Result};
 use std::fs;

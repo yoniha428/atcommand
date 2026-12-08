@@ -1,15 +1,15 @@
 use anyhow::{Context, Result};
-use std::{fs, path::PathBuf};
+use std::{fs, path::Path};
 
 use crate::{
     contest::SubmissionInfo,
     judge::{Judge, atcoder::AtCoder},
 };
 
-pub fn submit(path: PathBuf) -> Result<()> {
+pub fn submit(path: &Path) -> Result<()> {
     // 当然分岐が必要だがとりあえずAtCoderにしておく
     // infoに追加する形になると思う
-    let judge = detect_judge(&path)?;
+    let judge = detect_judge(path)?;
     match judge {
         Judge::AtCoder => {
             let atcoder = AtCoder::new()?;
@@ -19,7 +19,7 @@ pub fn submit(path: PathBuf) -> Result<()> {
     }
 }
 
-fn detect_judge(path: &PathBuf) -> Result<Judge> {
+fn detect_judge(path: &Path) -> Result<Judge> {
     let info_path = path.join("problem.toml");
     let info = fs::read_to_string(info_path).context("problem.toml not found. Check -p option.")?;
     let info: SubmissionInfo =

@@ -119,7 +119,7 @@ pub fn main() -> Result<()> {
             test::test(&exec_command, &dir, exact, eps)?;
         }
         Commands::Submit { path } => {
-            submit::submit(path)?;
+            submit::submit(path.as_path())?;
         }
         Commands::Config { subcommand } => match subcommand {
             ConfigCommand::LangList => {
