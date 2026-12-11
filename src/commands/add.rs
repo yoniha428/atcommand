@@ -1,4 +1,4 @@
-use crate::config::Template;
+use crate::config::{self, Template};
 use crate::contest::{SubmissionInfo, TestCase};
 use crate::judge::{Judge, atcoder::AtCoder, detect_judge, yukicoder::Yukicoder};
 use crate::util;
@@ -9,17 +9,18 @@ use std::path::PathBuf;
 // libから呼ぶ用
 pub fn add(target: &str, lang: Option<&str>) -> Result<()> {
     let judge = detect_judge(target)?;
+    let template = config::template_from_name(lang)?;
     match judge {
         Judge::AtCoder => {
             let atcoder = AtCoder::new()?;
-            atcoder.add_contest(target, lang)
+            atcoder.add(target, &template)
         }
         Judge::Codeforces => {
             todo!()
         }
         Judge::Yukicoder => {
             let yukicoder = Yukicoder::new()?;
-            yukicoder.add(target, lang)
+            yukicoder.add(target, &template)
         }
     }
 }
@@ -28,7 +29,7 @@ pub fn add(target: &str, lang: Option<&str>) -> Result<()> {
 pub fn add_problem(
     dir: PathBuf,
     sample: Vec<TestCase>,
-    template: Template,
+    template: &Template,
     submission_info: SubmissionInfo,
 ) -> Result<()> {
     // 問題のディレクトリを作り、提出用情報を書き込む

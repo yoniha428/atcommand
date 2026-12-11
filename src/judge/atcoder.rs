@@ -1,4 +1,5 @@
 use crate::add;
+use crate::config::Template;
 use crate::contest::{SubmissionInfo, TestCase};
 use crate::{config, util};
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -38,30 +39,54 @@ impl AtCoder {
         })
     }
 
-    pub fn add_contest(&self, contest_name: &str, lang: Option<&str>) -> Result<()> {
-        let contest_name = &Self::parse_contest_id(contest_name)?;
+    pub fn add(&self, target: &str, template: &Template) -> Result<()> {
+        match Url::from_str(target) {
+            Ok(url) => {
+                let segments: Vec<_> = url
+                    .path_segments()
+                    .context("Invalid URL.")?
+                    .filter(|segment| !segment.is_empty())
+                    .collect();
+                match segments.as_slice() {
+                    ["contests", contest_id, "tasks", problem_id] => {
+                        let dir_ids = self.fetch_problem_id(contest_id)?;
+                        let dir_name = &dir_ids
+                            .iter()
+                            .find(|(_dir_name, id)| id == problem_id)
+                            .ok_or(anyhow!("{problem_id} not found in {contest_id}."))?
+                            .0;
+                        self.add_problem(contest_id, problem_id, dir_name, template)
+                    }
+                    ["contests", contest_id] => self.add_contest(contest_id, template),
+                    _ => bail!("Not problem/contest URL."),
+                }
+            }
+            Err(_) => self.add_contest(target, template),
+        }
+    }
+
+    fn add_contest(&self, contest_id: &str, template: &Template) -> Result<()> {
         // 問題のディレクトリ名とIDを取得する
-        let problems = self.fetch_problem_id(contest_name)?;
+        let problems = self.fetch_problem_id(contest_id)?;
 
         for (dir_name, problem_id) in problems.iter() {
-            self.add_problem(contest_name, problem_id, dir_name, lang)?;
+            self.add_problem(contest_id, problem_id, dir_name, template)?;
         }
         Ok(())
     }
 
-    pub fn add_problem(
+    fn add_problem(
         &self,
         contest_id: &str,
         problem_id: &str,
         dir_name: &str,
-        lang: Option<&str>,
+        template: &Template,
     ) -> Result<()> {
         let problem_path = PathBuf::from(&format!("./atcoder/{contest_id}/{dir_name}"));
         let url = self
             .base_url
             .join(&format!("contests/{contest_id}/tasks/{problem_id}"))?;
         let samples = self.fetch_problem_samples(&url)?;
-        let template = config::template_from_name(lang)?;
         let submission_info = SubmissionInfo::AtCoder {
             contest_id: contest_id.to_owned(),
             problem_id: problem_id.to_owned(),
@@ -173,49 +198,11 @@ impl AtCoder {
         Ok(session)
     }
 
-    fn parse_contest_id(target: &str) -> Result<String> {
-        match Url::parse(target) {
-            Ok(url) => {
-                ensure!(
-                    url.host_str() == Some("atcoder.jp"),
-                    "Expected an AtCoder contest URL."
-                );
-
-                let mut segments = url.path_segments().context("Invalid AtCoder URL.")?;
-
-                ensure!(
-                    segments.next() == Some("contests"),
-                    "URL must be an AtCoder contest URL."
-                );
-
-                let id = segments
-                    .next()
-                    .filter(|segment| !segment.is_empty())
-                    .context("Contest ID not found in URL.")?;
-
-                Ok(id.to_owned())
-            }
-            Err(url::ParseError::RelativeUrlWithoutBase) => {
-                ensure!(
-                    !target.is_empty()
-                        && target != "."
-                        && target != ".."
-                        && !target.contains('/')
-                        && !target.contains('\\'),
-                    "Expected a contest ID or an AtCoder contest URL."
-                );
-
-                Ok(target.to_owned())
-            }
-            Err(err) => Err(err.into()),
-        }
-    }
-
     // Returns (dir_name, problem_id)
-    fn fetch_problem_id(&self, contest_name: &str) -> Result<Vec<(String, String)>> {
+    fn fetch_problem_id(&self, contest_id: &str) -> Result<Vec<(String, String)>> {
         let url = self
             .base_url
-            .join(&format!("contests/{contest_name}/tasks"))?;
+            .join(&format!("contests/{contest_id}/tasks"))?;
         let document = self.fetch_document(&url)?;
         let text = document.html();
         if !(text.contains("Sign Out") || text.contains("ログアウト")) {
@@ -246,7 +233,7 @@ impl AtCoder {
                 let href = a.value().attr("href")?;
 
                 let href_path = href.split(['?', '#']).next()?;
-                let prefix = format!("/contests/{contest_name}/tasks/");
+                let prefix = format!("/contests/{contest_id}/tasks/");
                 let problem_id = href_path.strip_prefix(&prefix)?.split('/').next()?;
 
                 if problem_id.is_empty() {
@@ -258,6 +245,7 @@ impl AtCoder {
             .collect();
         Ok(urls)
     }
+
     fn fetch_problem_samples(&self, url: &Url) -> Result<Vec<TestCase>> {
         let document = self.fetch_document(url)?;
 

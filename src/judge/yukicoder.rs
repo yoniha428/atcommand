@@ -1,4 +1,5 @@
 use crate::add;
+use crate::config::Template;
 use crate::contest::{SubmissionInfo, TestCase};
 use crate::{config, util};
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -57,7 +58,7 @@ impl Yukicoder {
         })
     }
 
-    pub fn add(&self, target: &str, lang: Option<&str>) -> Result<()> {
+    pub fn add(&self, target: &str, template: &Template) -> Result<()> {
         let url = Url::from_str(target)?;
         let segments: Vec<_> = url
             .path_segments()
@@ -65,30 +66,30 @@ impl Yukicoder {
             .filter(|segment| !segment.is_empty())
             .collect();
         match segments.as_slice() {
-            ["contests", contest_no] => self.add_contest(contest_no, lang),
+            ["contests", contest_no] => self.add_contest(contest_no, template),
             ["problems", "no", problem_no] => {
-                self.add_problem(problem_no.parse::<u32>().context("Invalid URL.")?, lang)
+                self.add_problem(problem_no.parse::<u32>().context("Invalid URL.")?, template)
             }
             ["problems", problem_id] => {
                 let problem_no = self.id_to_no(problem_id.parse::<u32>()?)?;
-                self.add_problem(problem_no, lang)
+                self.add_problem(problem_no, template)
             }
             _ => bail!("Not problem/contest URL."),
         }
     }
 
-    fn add_contest(&self, contest_no: &str, lang: Option<&str>) -> Result<()> {
+    fn add_contest(&self, contest_no: &str, template: &Template) -> Result<()> {
         // 各問題の番号を取得する
         let contest_info = self
             .fetch_api_json::<ContestInfoResponse>(&format!("/api/v1/contest/id/{contest_no}"))?;
 
         for &problem_id in contest_info.problem_id_list.iter() {
-            self.add_problem(self.id_to_no(problem_id)?, lang)?;
+            self.add_problem(self.id_to_no(problem_id)?, template)?;
         }
         Ok(())
     }
 
-    fn add_problem(&self, problem_no: u32, lang: Option<&str>) -> Result<()> {
+    fn add_problem(&self, problem_no: u32, template: &Template) -> Result<()> {
         let problem_path = PathBuf::from(&format!("./yukicoder/{problem_no}"));
         let input_filenames = self
             .fetch_api_json::<Vec<String>>(&format!("/api/v1/problems/no/{problem_no}/file/in"))?;
@@ -122,7 +123,6 @@ impl Yukicoder {
             .zip(outputs)
             .map(|(input, output)| TestCase { input, output })
             .collect();
-        let template = config::template_from_name(lang)?;
         let submission_info = SubmissionInfo::Yukicoder {
             problem_no,
             language_id: template.yukicoder_language_id.clone(),
