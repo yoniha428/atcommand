@@ -43,20 +43,6 @@ impl AtCoder {
         // 問題のディレクトリ名とIDを取得する
         let problems = self.fetch_problem_id(contest_name)?;
 
-        // コンテストのディレクトリのパスを作成する
-        let contest_path = format!("./{}", contest_name);
-        let contest_path = Path::new(&contest_path);
-
-        // もうあるならエラー
-        ensure!(
-            !contest_path.exists(),
-            "Directory {} already exists.",
-            contest_path.to_string_lossy()
-        );
-
-        // ディレクトリ作成
-        util::ensure_dir(contest_path)?;
-
         for (dir_name, problem_id) in problems.iter() {
             self.add_problem(contest_name, problem_id, dir_name, lang)?;
         }
@@ -70,7 +56,7 @@ impl AtCoder {
         dir_name: &str,
         lang: Option<&str>,
     ) -> Result<()> {
-        let problem_path = PathBuf::from(&format!("./{contest_id}/{dir_name}"));
+        let problem_path = PathBuf::from(&format!("./atcoder/{contest_id}/{dir_name}"));
         let url = self
             .base_url
             .join(&format!("contests/{contest_id}/tasks/{problem_id}"))?;
@@ -91,7 +77,7 @@ impl AtCoder {
         // problem.tomlを取得する
         let info_path = path
             .parent()
-            .ok_or(anyhow!("Contest folder not found"))?
+            .ok_or(anyhow!("Problem folder not found"))?
             .join("problem.toml");
         let info =
             fs::read_to_string(info_path).context("problem.toml not found. Check -p option.")?;

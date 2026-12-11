@@ -2,7 +2,7 @@ use crate::config::Template;
 use crate::contest::{SubmissionInfo, TestCase};
 use crate::judge::{Judge, atcoder::AtCoder, detect_judge, yukicoder::Yukicoder};
 use crate::util;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::fs;
 use std::path::PathBuf;
 
@@ -32,6 +32,11 @@ pub fn add_problem(
     submission_info: SubmissionInfo,
 ) -> Result<()> {
     // 問題のディレクトリを作り、提出用情報を書き込む
+    ensure!(
+        !dir.exists(),
+        "{:?} already exists. If you still want to add, please delete directory.",
+        dir
+    );
     util::ensure_dir(&dir)?;
     fs::write(
         dir.join("problem.toml"),

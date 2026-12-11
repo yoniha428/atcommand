@@ -3,6 +3,7 @@ use crate::contest::{SubmissionInfo, TestCase};
 use crate::{config, util};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use reqwest::blocking::Client;
+use reqwest::blocking::multipart::Form;
 use reqwest::header::{HeaderMap, HeaderValue};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -26,6 +27,12 @@ pub struct Yukicoder {
 #[serde(rename_all = "PascalCase")]
 struct ContestInfoResponse {
     problem_id_list: Vec<u32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct SubmissionResponse {
+    submission_id: u64,
 }
 
 #[derive(Deserialize)]
@@ -125,81 +132,52 @@ impl Yukicoder {
 
     pub fn submit(&self, path: &Path) -> Result<()> {
         // コードを取得する
-        let _code = fs::read_to_string(path)?;
+        let code = fs::read_to_string(path)?;
 
         // problem.tomlを取得する
         let info_path = path
             .parent()
-            .ok_or(anyhow!("Contest folder not found"))?
+            .ok_or(anyhow!("Problem folder not found"))?
             .join("problem.toml");
         let info =
             fs::read_to_string(info_path).context("problem.toml not found. Check -p option.")?;
-
         let info: SubmissionInfo =
             toml::from_str(&info).context("Failed to convert contest information from toml.")?;
         let SubmissionInfo::Yukicoder {
-            problem_no: _problem_no,
+            problem_no,
             language_id,
         } = info
         else {
             bail!("This problem is not configured for Yukicoder.");
         };
-        let _language_id = language_id.ok_or(anyhow!("Language ID for Yukicoder is not set."))?;
+        let language_id = language_id.ok_or(anyhow!("Language ID for Yukicoder is not set."))?;
 
-        todo!()
-        // // WebClientを作り、csrf_tokenを取得する
-        // let client = &self.client;
-        // let submit_url = self
-        //     .base_url
-        //     .join(&format!("contests/{contest_id}/submit"))?;
-        // let res = client
-        //     .get(self.base_url.join(submit_url.as_str())?)
-        //     .send()
-        //     .context("Failed to open submission page.")?;
+        // APIからsubmitする
+        let form = Form::new().text("lang", language_id).text("source", code);
+        let response = self
+            .client
+            .post(
+                self.base_url
+                    .join(&format!("/api/v1/problems/no/{}/submit", problem_no))?,
+            )
+            .multipart(form)
+            .send()?;
 
-        // if res.url().as_str().contains("login") {
-        //     bail!(r#"You need to login to submit. See `atc config cookie-dir`"#);
-        // }
-
-        // let text = res.text()?;
-        // let html = scraper::Html::parse_document(&text);
-        // let selector = Selector::parse(r#"input[name="csrf_token"]"#).unwrap();
-        // let token = html
-        //     .select(&selector)
-        //     .next()
-        //     .and_then(|el| el.value().attr("value"))
-        //     .context("csrf_token not found.")?;
-
-        // // パラメータをまとめて送信
-        // let params = [
-        //     ("data.TaskScreenName", &problem_id),
-        //     ("data.LanguageId", &language_id),
-        //     ("sourceCode", &code),
-        //     ("csrf_token", &token.into()),
-        // ];
-        // let res = client
-        //     .post(submit_url.as_str())
-        //     .form(&params)
-        //     .send()
-        //     .context("Failed to post your code.")?;
-
-        // let url = res.url().as_str().to_owned();
-        // let text = res.text()?;
-
-        // // Permisson deniedでもNot Foundを含んでしまうので、先に検出
-        // if text.contains("Permission") {
-        //     bail!("Permission denied. (Not registered or Not started yet?)");
-        // }
-        // if text.contains("Not Found") {
-        //     bail!("Submit url not found. See contest.toml");
-        // }
-
-        // if url.contains("submissions") {
-        //     open::that(url)?;
-        //     Ok(())
-        // } else {
-        //     bail!("Failed to submit. (Not in contest?)")
-        // }
+        ensure!(
+            response.status().is_success(),
+            "Submission failed: {}",
+            response.text()?
+        );
+        let id = response
+            .json::<SubmissionResponse>()
+            .context("Response of API might be changed. Please contact developper.")?
+            .submission_id;
+        open::that(
+            self.base_url
+                .join(&format!("/submissions/{}", id))?
+                .as_str(),
+        )?;
+        Ok(())
     }
 
     fn load_session() -> Result<YukicoderSession> {
