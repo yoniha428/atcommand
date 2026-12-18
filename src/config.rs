@@ -64,7 +64,7 @@ pub fn print_lang_list(config: &Config) {
         ..
     } in &config.templates
     {
-        println!(
+        eprintln!(
             "lang: {}, path: {}, default: {}",
             lang,
             path.to_string_lossy(),

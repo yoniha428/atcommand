@@ -69,6 +69,6 @@ fn add_lang_works() -> Result<()> {
         .arg("lang-list")
         .assert()
         .success()
-        .stdout(str::contains("cpp"));
+        .stderr(str::contains("cpp"));
     Ok(())
 }

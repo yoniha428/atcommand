@@ -1,6 +1,8 @@
 use crate::config::{self, Template};
 use crate::contest::{SubmissionInfo, TestCase};
-use crate::judge::{Judge, atcoder::AtCoder, detect_judge, yukicoder::Yukicoder, codeforces::Codeforces};
+use crate::judge::{
+    Judge, atcoder::AtCoder, codeforces::Codeforces, detect_judge, yukicoder::Yukicoder,
+};
 use crate::util;
 use anyhow::{Context, Result, ensure};
 use std::fs;
@@ -61,6 +63,7 @@ pub fn add_problem(
             .context("Template file's path is a directory.")?,
     );
     util::echo(&template_code, &code_path)?;
+    println!("{}", code_path.to_string_lossy());
 
     // テストケースを書き込む
     let test_dir = dir.join("test");

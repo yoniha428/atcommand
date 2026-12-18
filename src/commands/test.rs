@@ -106,15 +106,15 @@ pub fn test(exec_command: &str, dir: &PathBuf, exact: bool, eps: Option<f64>) ->
     )?;
 
     if result == JudgeResult::Accepted {
-        println!(
+        eprintln!(
             "\x1b[38;2;92;184;92mAccepted!\x1b[m tested {} cases",
             sample_ios.len()
         );
         if used_error_judge {
-            println!(
+            eprintln!(
                 "Warning: Used error judge for some cases. For exact judge, run `atc test <COMMAND> --exact`"
             );
-            println!(
+            eprintln!(
                 "Warning: If you want to change epsilon value (1e-6 by default), run `atc test <COMMAND> --eps=<VALUE>`"
             );
         }
@@ -135,7 +135,7 @@ fn run_case(
     sample_output: &str,
     eps: Option<f64>,
 ) -> Result<(JudgeResult, bool)> {
-    println!("Running case {} / {} ...", i + 1, size);
+    eprintln!("Running case {} / {} ...", i + 1, size);
 
     let exec_command: Vec<_> = exec_command.split_whitespace().collect();
     let (command, args) = exec_command
@@ -212,14 +212,14 @@ fn run_case(
 
     // ACでないなら諸々を出力する
     if res != JudgeResult::Accepted {
-        println!("{} on case {}", res.message(), i + 1);
-        println!("Input:\n{}", sample_input);
-        println!("Sample output:\n{}", sample_output);
-        println!("Your output:\n{}", stdout);
+        eprintln!("{} on case {}", res.message(), i + 1);
+        eprintln!("Input:\n{}", sample_input);
+        eprintln!("Sample output:\n{}", sample_output);
+        eprintln!("Your output:\n{}", stdout);
     }
     // ACでもstderrは出力する
     if !stderr.is_empty() {
-        println!("Stderr:\n{}", stderr);
+        eprintln!("Stderr:\n{}", stderr);
     }
 
     Ok((res, used_error_judge))
