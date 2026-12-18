@@ -1,6 +1,6 @@
 use crate::config::{self, Template};
 use crate::contest::{SubmissionInfo, TestCase};
-use crate::judge::{Judge, atcoder::AtCoder, detect_judge, yukicoder::Yukicoder};
+use crate::judge::{Judge, atcoder::AtCoder, detect_judge, yukicoder::Yukicoder, codeforces::Codeforces};
 use crate::util;
 use anyhow::{Context, Result, ensure};
 use std::fs;
@@ -16,7 +16,8 @@ pub fn add(target: &str, lang: Option<&str>) -> Result<()> {
             atcoder.add(target, &template)
         }
         Judge::Codeforces => {
-            todo!()
+            let codeforces = Codeforces::new()?;
+            codeforces.add(target, &template)
         }
         Judge::Yukicoder => {
             let yukicoder = Yukicoder::new()?;

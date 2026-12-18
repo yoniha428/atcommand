@@ -33,5 +33,6 @@ fn detect_judge(path: &Path) -> Result<Judge> {
     Ok(match info {
         SubmissionInfo::AtCoder { .. } => Judge::AtCoder,
         SubmissionInfo::Yukicoder { .. } => Judge::Yukicoder,
+        SubmissionInfo::Codeforces => Judge::Codeforces,
     })
 }

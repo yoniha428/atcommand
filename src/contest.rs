@@ -12,6 +12,7 @@ pub enum SubmissionInfo {
         problem_no: u32,
         language_id: Option<String>,
     },
+    Codeforces,
 }
 
 pub struct TestCase {
